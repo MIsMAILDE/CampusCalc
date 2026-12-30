@@ -40,12 +40,16 @@ section p {max-width:270px;color:#f4f6ff;margin:0;text-wrap:balance}
 footer {border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:13px}
 @media(max-width:730px) {
   header .wrap {flex-direction:column;gap:16px;padding:15px 0}
-  nav {gap:2px;font-size:13px}
-  nav a {padding:8px 9px}
+  nav {gap:2px;font-size:13px;max-width:100%;text-align:center}
+  nav a {padding:8px 9px;white-space:nowrap}
   h1 {margin-top:32px}
   .card {grid-template-columns:1fr}
   .course {gap:8px;grid-template-columns:1fr 1fr 18px}
   .course label {font-size:12px}
   .row {flex-wrap:wrap}
   strong {width:146px;height:146px;font-size:31px}
+}
+@media(max-width:465px) {
+  nav {display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .submit {padding-inline:14px;gap:6px}
 }
