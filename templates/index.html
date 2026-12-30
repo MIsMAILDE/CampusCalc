@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+{% set tools = {'marks': 'Marks', 'attendance': 'Attendance', 'gpa': 'Semester GPA'} %}
+{% set intro = {'marks':'Convert your marks into a percentage.', 'attendance':'See how many classes you need to attend to reach your target.', 'gpa':'Calculate your credit-weighted GPA on a 4.00 scale.'} %}
+{% set formula = {'marks':'Marks earned ÷ total marks × 100', 'attendance':'Classes attended ÷ classes held × 100', 'gpa':'Sum of (grade points × credit hours) ÷ total credit hours'} %}
+{% macro field(key, label, low, high, step, val) -%}
+<label>{{ label }}<input required type="number" name="{{ key }}" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ val }}"></label>
+{%- endmacro %}
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ tools[tool] }} | CampusCalc</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10h7m-3.5-3.5v7M19 10h6M7.5 19.5l5 5m-5 0 5-5M19 20h6m-6 4h6" /></svg>CampusCalc</a>
+  <nav aria-label="Calculators">
+    {% for key, name in tools.items() %}
+      <a href="{{ url_for('calculator', tool=key) }}" {% if key == tool %}aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
+</div></header>
+<main class="wrap">
+  <h1>{{ tools[tool] }} calculator</h1><p>{{ intro[tool] }}</p>
+  <div class="card">
+    <form method="post">
+      <div class="row"><h2>{{ 'Your courses' if tool == 'gpa' else 'Your details' }}</h2>
+        <a class="reset" href="{{ url_for('calculator', tool=tool) }}">Reset example</a></div>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {% if tool == 'marks' %}
+        {{ field('earned','Marks earned',0,100000,0.01,data.earned) }}
+        {{ field('total','Total marks',1,100000,0.01,data.total) }}
+      {% elif tool == 'attendance' %}
+        {{ field('attended','Classes attended',0,10000,1,data.attended) }}
+        {{ field('held','Classes held',1,10000,1,data.held) }}
+        {{ field('target','Target attendance (%)',1,100,1,data.target) }}
+      {% else %}
+        <div id="courses">
+          {% for point in data.points %}
+          <div class="course">
+            {{ field('points','Grade points',0,4,0.01,point) }}
+            {{ field('credits','Credit hours',1,30,1,data.credits[loop.index0]) }}
+            <button type="button" class="remove" aria-label="Remove this course">×</button>
+          </div>
+          {% endfor %}
+        </div>
+        <button type="button" id="add">+ Add course</button>
+      {% endif %}
+      <button class="submit">Calculate {{ 'GPA' if tool == 'gpa' else 'attendance' if tool == 'attendance' else 'percentage' }} <span>→</span></button>
+    </form>
+    <section aria-label="Result">
+      {% if error %}<h2>Check your entries</h2><p>Correct the highlighted issue and calculate again.</p>
+      {% else %}
+      <h2>{{ 'Example result' if example else 'Your result' }}</h2>
+      <div class="gauge" style="--percent:{{ percent }}%"><strong>{{ value }}</strong></div>
+      <p>{{ note }}</p>
+      {% endif %}
+    </section>
+  </div>
+  <div class="formula"><b>Formula</b> {{ formula[tool] }}</div>
+  <footer>CampusCalc <span>Version {{ version }}</span></footer>
+</main>
+{% if tool == 'gpa' %}
+<script>
+const courses = document.querySelector('#courses');
+const add = document.querySelector('#add');
+function updateButtons() {
+  add.disabled = courses.children.length >= 12;
+  courses.querySelectorAll('.remove').forEach(btn => btn.disabled = courses.children.length === 1);
+}
+add.onclick = () => {
+  const row = courses.firstElementChild.cloneNode(true);
+  row.querySelectorAll('input').forEach(input => input.value = '');
+  courses.append(row);
+  row.querySelector('input').focus();
+  updateButtons();
+};
+courses.onclick = event => {
+  if (event.target.matches('.remove') && courses.children.length > 1) {
+    event.target.closest('.course').remove();
+    updateButtons();
+  }
+};
+updateButtons();
+</script>
+{% endif %}
+</body></html>
