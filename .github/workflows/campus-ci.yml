@@ -1,0 +1,52 @@
+name: CampusCalc CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_VERSION: actions-${{ github.run_id }}-${{ github.run_attempt }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Build
+        run: python -m compileall -q app.py test_app.py ci
+      - name: Run tests
+        run: python -m unittest -v
+      - name: Build Docker image
+        run: docker build --build-arg "APP_VERSION=$APP_VERSION" -t "mismailde/campuscalc:$APP_VERSION" .
+      - name: Check the container
+        run: python ci/release.py smoke
+      - name: Publish a trusted main build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGE == 'true'
+        env:
+          HUB_USER: mismailde
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python ci/release.py publish
+      - name: Pass the version to deployment
+        id: version
+        run: echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGE == 'true' && vars.DEPLOY_AZURE == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/campus-deploy.yml
+    with:
+      version: ${{ needs.ci.outputs.version }}
