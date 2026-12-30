@@ -42,3 +42,6 @@ docker rm campuscalc-demo
 ```
 
 The app reads `HOST`, `PORT` and `APP_VERSION`. The Dockerfile listens on all container interfaces on port 8000. Configure your Azure host to send requests to the same container port. Give each release a unique version and Docker Hub tag so you can identify and restore it.
+
+## Health Check
+Open /health to verify application availability and version.
