@@ -1,8 +1,19 @@
 <!doctype html>
 <html lang="en">
-{% set tools = {'marks': 'Marks', 'attendance': 'Attendance', 'gpa': 'Semester GPA'} %}
-{% set intro = {'marks':'Convert your marks into a percentage.', 'attendance':'See how many classes you need to attend to reach your target.', 'gpa':'Calculate your credit-weighted GPA on a 4.00 scale.'} %}
-{% set formula = {'marks':'Marks earned ÷ total marks × 100', 'attendance':'Classes attended ÷ classes held × 100', 'gpa':'Sum of (grade points × credit hours) ÷ total credit hours'} %}
+{% set tools = {'marks': 'Marks', 'attendance': 'Attendance', 'gpa': 'Semester GPA', 'exam': 'Final exam'} %}
+{% set intro = {
+  'marks':'Convert your marks into a percentage.',
+  'attendance':'See how many classes you need to attend to reach your target.',
+  'gpa':'Calculate your credit-weighted GPA on a 4.00 scale.',
+  'exam':'Find the score you need on your final exam to reach your target grade.'
+} %}
+{% set formula = {
+  'marks':'Marks earned ÷ total marks × 100',
+  'attendance':'Classes attended ÷ classes held × 100',
+  'gpa':'Sum of (grade points × credit hours) ÷ total credit hours',
+  'exam':'[100 × target grade − coursework average × (100 − exam weight)] ÷ exam weight'
+} %}
+{% set buttons = {'marks':'Calculate percentage', 'attendance':'Calculate attendance', 'gpa':'Calculate GPA', 'exam':'Calculate required score'} %}
 {% macro field(key, label, low, high, step, val) -%}
 <label>{{ label }}<input required type="number" name="{{ key }}" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ val }}"></label>
 {%- endmacro %}
@@ -34,6 +45,10 @@
         {{ field('attended','Classes attended',0,10000,1,data.attended) }}
         {{ field('held','Classes held',1,10000,1,data.held) }}
         {{ field('target','Target attendance (%)',1,100,1,data.target) }}
+      {% elif tool == 'exam' %}
+        {{ field('average','Coursework average (%)',0,100,0.01,data.average) }}
+        {{ field('weight','Final exam weight (%)',0.01,100,0.01,data.weight) }}
+        {{ field('goal','Target course grade (%)',0,100,0.01,data.goal) }}
       {% else %}
         <div id="courses">
           {% for point in data.points %}
@@ -46,18 +61,26 @@
         </div>
         <button type="button" id="add">+ Add course</button>
       {% endif %}
-      <button class="submit">Calculate {{ 'GPA' if tool == 'gpa' else 'attendance' if tool == 'attendance' else 'percentage' }} <span>→</span></button>
+      <button class="submit">{{ buttons[tool] }} <span>→</span></button>
     </form>
     <section aria-label="Result">
       {% if error %}<h2>Check your entries</h2><p>Correct the highlighted issue and calculate again.</p>
       {% else %}
-      <h2>{{ 'Example result' if example else 'Your result' }}</h2>
-      <div class="gauge" style="--percent:{{ percent }}%"><strong>{{ value }}</strong></div>
+      {% if tool == 'exam' %}
+        <h2>{{ 'Target out of reach' if percent is none else 'Minimum exam score' }}</h2>
+      {% else %}
+        <h2>{{ 'Example result' if example else 'Your result' }}</h2>
+      {% endif %}
+      <div class="gauge" style="--percent:{{ percent or 0 }}%"><strong>{{ value }}</strong></div>
       <p>{{ note }}</p>
       {% endif %}
     </section>
   </div>
-  <div class="formula"><b>Formula</b> {{ formula[tool] }}</div>
+  <div class="formula"><b>Formula</b> {{ formula[tool] }}
+    {% if tool == 'exam' %}
+    <br>Use your average before the final. The minimum rounds up to two decimal places.
+    {% endif %}
+  </div>
   <footer>CampusCalc <span>Version {{ version }}</span></footer>
 </main>
 {% if tool == 'gpa' %}

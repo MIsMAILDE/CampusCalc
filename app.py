@@ -1,6 +1,6 @@
 """Run with python app.py. Each request calculates one result without saving data."""
 import os
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 from math import ceil
 
 from flask import Flask, abort, render_template, request
@@ -15,6 +15,7 @@ EXAMPLES = {
     "marks": {"earned": "425", "total": "500"},
     "attendance": {"attended": "14", "held": "20", "target": "75"},
     "gpa": {"points": ["4", "3.5", "3"], "credits": ["3", "2", "3"]},
+    "exam": {"average": "78", "weight": "40", "goal": "80"},
 }
 
 
@@ -75,7 +76,26 @@ def gpa(data):
     return str(result), f"On a 4.00 scale across {hours} credit hours.", result * 25
 
 
-CALCULATORS = {"marks": marks, "attendance": attendance, "gpa": gpa}
+def exam(data):
+    average = number(data["average"], "coursework average", 0, 100)
+    weight = number(data["weight"], "exam weight", Decimal("0.01"), 100)
+    goal = number(data["goal"], "target grade", 0, 100)
+
+    # Solve average * (100 - weight) + score * weight >= 100 * goal.
+    earned = average * (100 - weight)
+    gap = 100 * goal - earned
+    if gap <= 0:
+        return "0.00%", f"Your coursework already covers your {goal}% target.", 0
+    if gap > 100 * weight:
+        best = (earned / 100 + weight).normalize()
+        return "N/A", f"Even a perfect exam gives you {best:f}% overall.", None
+
+    # Round up so the displayed minimum really reaches the requested grade.
+    needed = (gap / weight).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+    return f"{needed}%", f"Score at least {needed}% on the final to reach {goal}% overall.", needed
+
+
+CALCULATORS = {"marks": marks, "attendance": attendance, "gpa": gpa, "exam": exam}
 
 
 @app.get("/health")

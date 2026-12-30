@@ -16,7 +16,7 @@ def prepare():
         subprocess.run([sys.executable, "-m", "venv", ".venv"], check=True)
     subprocess.run([str(python), "-m", "pip", "--disable-pip-version-check",
                     "install", "-q", "-r", "requirements.txt"], check=True)
-    print("[2/3] Checking all 12 tests...", flush=True)
+    print("[2/3] Running the test suite...", flush=True)
     subprocess.run([str(python), "-m", "unittest", "-v"], check=True)
     return subprocess.call([str(python), __file__, "--serve"])
 
