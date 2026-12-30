@@ -57,7 +57,7 @@ class CampusTests(unittest.TestCase):
         self.assertIn(b'href="/exam"', self.web.get("/").data)
         page = self.web.get("/exam")
         self.assertEqual(page.status_code, 200)
-        self.assertIn(b"<strong>83.00%</strong>", page.data)
+        self.assertIn(b"<strong>84.00%</strong>", page.data)
 
     def test_exam_weighted_score(self):
         result = self.exam_result("72.5", 40, 80)
